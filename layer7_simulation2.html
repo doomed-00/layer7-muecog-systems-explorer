@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Layer-7 µECoG Design Explorer</title>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      background: #f6f7fb;
+      color: #222;
+    }
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid #e0e0e0;
+      background: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #666;
+      margin-top: 4px;
+    }
+    .author {
+      text-align: right;
+      font-size: 11px;
+      color: #666;
+    }
+    .author strong {
+      display: block;
+      font-size: 12px;
+      color: #333;
+    }
+    .container {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 16px;
+      padding: 16px 24px;
+    }
+    .panel {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .panel h2 {
+      font-size: 16px;
+      margin: 0 0 8px 0;
+      font-weight: 600;
+    }
+    .control-group {
+      margin-bottom: 16px;
+    }
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 4px;
+      color: #444;
+    }
+    .control-group input[type="range"],
+    .control-group select {
+      width: 100%;
+    }
+    .button-row {
+      margin-top: 8px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    button.reset-btn {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 4px;
+      border: 1px solid #c2c8f0;
+      background: #eef1ff;
+      cursor: pointer;
+    }
+    button.reset-btn:hover {
+      background: #e0e6ff;
+    }
+    .help-box {
+      margin-top: 12px;
+      font-size: 11px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #f6f8ff;
+      border: 1px solid #dde3ff;
+      line-height: 1.4;
+    }
+    .help-box strong {
+      font-size: 11px;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .metric-card {
+      background: #fafbff;
+      border-radius: 8px;
+      padding: 10px 12px;
+      border: 1px solid #e1e4f2;
+    }
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #777;
+      margin-bottom: 4px;
+    }
+    .metric-value {
+      font-size: 16px;
+      font-weight: 600;
+      color: #222;
+    }
+    .metric-footnote {
+      font-size: 10px;
+      color: #999;
+      margin-top: 2px;
+    }
+    .metric-warning {
+      color: #c0392b;
+    }
+    .plots {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .analysis-panel {
+      margin: 0 24px 16px;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      font-size: 12px;
+      color: #444;
+      line-height: 1.5;
+    }
+    .analysis-panel h3 {
+      margin-top: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .analysis-panel ul {
+      padding-left: 18px;
+      margin-top: 6px;
+    }
+    footer {
+      font-size: 11px;
+      color: #888;
+      padding: 8px 24px 16px;
+    }
+    @media (max-width: 980px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+      .plots {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Layer-7 µECoG Design Explorer</h1>
+    <div class="subtitle">
+      Interactive trade-off model: bandwidth, heat, channel count, failure modes, and decoding accuracy.
+    </div>
+  </div>
+  <div class="author">
+    <strong>Prepared by: <span id="authorName">[Mahnoor Khan]</span></strong>
+    <span>Conceptual systems-level model • v1.1</span>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Controls -->
+  <div class="panel">
+    <h2>Simulation controls</h2>
+
+    <div class="control-group">
+      <label>
+        <span>Number of channels</span>
+        <span id="channelsLabel">1024</span>
+      </label>
+      <select id="channelsSelect">
+        <option value="64">64</option>
+        <option value="256">256</option>
+        <option value="1024" selected>1024</option>
+        <option value="4096">4096</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label>
+        <span>Sampling rate (Hz)</span>
+        <span id="fsLabel">1000</span>
+      </label>
+      <input id="fsSlider" type="range" min="200" max="5000" step="100" value="1000">
+    </div>
+
+    <div class="control-group">
+      <label>
+        <span>Noise level</span>
+        <span id="noiseLabel">0.30</span>
+      </label>
+      <input id="noiseSlider" type="range" min="0" max="1" step="0.01" value="0.30">
+      <div style="font-size: 11px; color:#777; margin-top:3px;">
+        0 = low noise / high SNR, 1 = high noise / low SNR.
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label>
+        <span>Channel dropout (%)</span>
+        <span id="dropLabel">0</span>
+      </label>
+      <input id="dropSlider" type="range" min="0" max="50" step="2" value="0">
+    </div>
+
+    <div class="control-group">
+      <label>
+        <span>Drift severity</span>
+        <span id="driftLabel">0.00</span>
+      </label>
+      <input id="driftSlider" type="range" min="0" max="1" step="0.01" value="0.00">
+      <div style="font-size: 11px; color:#777; margin-top:3px;">
+        0 = no drift, 1 = strong gain / feature drift across time.
+      </div>
+    </div>
+
+    <div class="button-row">
+      <button class="reset-btn" onclick="resetToOptimal()">Reset to optimal</button>
+    </div>
+
+    <div class="help-box">
+      <strong>How to read this:</strong><br>
+      • <em>Channels</em> and <em>sampling rate</em> increase information, but also bandwidth and power.<br>
+      • <em>Noise</em> reduces SNR and degrades decoding.<br>
+      • <em>Dropout</em> and <em>drift</em> simulate failing / unstable contacts.<br>
+      • ΔT &gt; 1 °C indicates a likely thermal safety violation.
+    </div>
+  </div>
+
+  <!-- Metrics + plots -->
+  <div class="panel">
+    <h2>System metrics</h2>
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">Decoding accuracy</div>
+        <div class="metric-value" id="accValue">–</div>
+        <div class="metric-footnote">3-class intent classifier (heuristic model)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Information rate</div>
+        <div class="metric-value" id="bitsValue">–</div>
+        <div class="metric-footnote">Approx. bits/s — 1 decision per second</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Raw data rate</div>
+        <div class="metric-value" id="rateValue">–</div>
+        <div class="metric-footnote">Uncompressed, 16-bit samples</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Total power</div>
+        <div class="metric-value" id="powerValue">–</div>
+        <div class="metric-footnote">Per-channel + 5 mW base overhead</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">ΔT (thermal estimate)</div>
+        <div class="metric-value" id="tempValue">–</div>
+        <div class="metric-footnote">Target &lt; 1 °C tissue rise</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Notes</div>
+        <div class="metric-value" id="noteValue" style="font-size: 13px;"></div>
+        <div class="metric-footnote">Qualitative interpretation</div>
+      </div>
+    </div>
+
+    <div class="plots">
+      <div id="accVsFs"></div>
+      <div id="accVsChannels"></div>
+      <div id="accVsNoise"></div>
+      <div id="accVsDrift"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Advanced analysis / methods -->
+<div class="analysis-panel">
+  <h3>Advanced analysis & methods (conceptual)</h3>
+  <p>
+    This tool models a Layer-7-style µECoG system at the <strong>systems engineering</strong> level.
+    It does not simulate biophysics; instead it encodes the dominant trade-offs:
+  </p>
+  <ul>
+    <li><strong>Bandwidth:</strong> scales linearly with channel count and sampling rate (channels × fs × 16 bits).</li>
+    <li><strong>Power &amp; heat:</strong> per-channel power grows with fs; tissue heating is approximated by ΔT ≈ P × R<sub>θ</sub>.</li>
+    <li><strong>Decoding:</strong> accuracy rises with log(channel count) and log(fs), but is limited by SNR, dropout, and drift.</li>
+    <li><strong>Failure modes:</strong> dropout and drift act as multiplicative reductions in usable information.</li>
+  </ul>
+  <p>
+    The curves are <em>heuristic but structured</em>: they are designed to reproduce the qualitative behavior
+    reported in dense µECoG / BCI literature—early gains with added channels, then saturation in accuracy
+    while bandwidth and thermal load continue to grow.
+  </p>
+</div>
+
+<footer>
+  Conceptual simulation for exploring Layer-7-style µECoG trade-offs (bandwidth, power, heat, robustness). Not calibrated to proprietary device data.
+</footer>
+
+<script>
+  const BITS = 16;
+  const N_CLASSES = 3;
+  const R_THETA = 40.0;
+  const BASE_MW = 5.0;
+  const REF_FS = 1000;
+  const REF_PCH_MW = 0.01;
+
+  const fsSlider = document.getElementById("fsSlider");
+  const channelsSelect = document.getElementById("channelsSelect");
+  const noiseSlider = document.getElementById("noiseSlider");
+  const dropSlider = document.getElementById("dropSlider");
+  const driftSlider = document.getElementById("driftSlider");
+
+  const fsLabel = document.getElementById("fsLabel");
+  const channelsLabel = document.getElementById("channelsLabel");
+  const noiseLabel = document.getElementById("noiseLabel");
+  const dropLabel = document.getElementById("dropLabel");
+  const driftLabel = document.getElementById("driftLabel");
+
+  const accValue = document.getElementById("accValue");
+  const bitsValue = document.getElementById("bitsValue");
+  const rateValue = document.getElementById("rateValue");
+  const powerValue = document.getElementById("powerValue");
+  const tempValue = document.getElementById("tempValue");
+  const noteValue = document.getElementById("noteValue");
+
+  function clip(x, lo, hi) {
+    return Math.min(hi, Math.max(lo, x));
+  }
+
+  function computeMetrics(Nch, fs, noiseLevel, dropoutFrac, drift) {
+    const chMin = 32;
+    const chMax = 4096;
+    const chFactor = clip(
+      (Math.log10(Nch) - Math.log10(chMin)) /
+      (Math.log10(chMax) - Math.log10(chMin)), 0, 1
+    );
+
+    const fsMin = 200;
+    const fsMax = 5000;
+    const fsFactor = clip(
+      (Math.log10(fs) - Math.log10(fsMin)) /
+      (Math.log10(fsMax) - Math.log10(fsMin)), 0, 1
+    );
+
+    const snrFactor = clip(1.0 - noiseLevel, 0, 1);
+
+    // Maximum achievable accuracy depends on SNR: worse noise = lower ceiling
+    const maxAccSNR = 0.80 + 0.15 * snrFactor; // 0.80–0.95
+
+    // Channels & sampling combine with diminishing returns
+    const geoFactor = Math.sqrt(chFactor * fsFactor || 0);
+
+    let baseAcc = 0.40 + 0.40 * geoFactor + 0.20 * snrFactor;
+    baseAcc = clip(baseAcc, 0.35, maxAccSNR);
+
+    const dropPenalty = 0.7 * dropoutFrac;
+    const driftPenalty = 0.5 * drift;
+
+    let acc = baseAcc * (1 - dropPenalty) * (1 - driftPenalty);
+    acc = clip(acc, 0.05, maxAccSNR);
+
+    const bitsDecision = Math.max(0, Math.log2(N_CLASSES) * (2 * acc - 1));
+    const bitsSec = bitsDecision;
+
+    const rawRateBits = Nch * fs * BITS;
+
+    const perCh_mW = REF_PCH_MW * (fs / REF_FS);
+    const P_mW = BASE_MW + Nch * perCh_mW;
+    const deltaT = (P_mW / 1000.0) * R_THETA;
+
+    return {
+      acc,
+      bitsSec,
+      rawRateBits,
+      P_mW,
+      deltaT
+    };
+  }
+
+  function updatePlots() {
+    const Nch = parseInt(channelsSelect.value, 10);
+    const fs = parseInt(fsSlider.value, 10);
+    const noiseLevel = parseFloat(noiseSlider.value);
+    const dropoutFrac = parseFloat(dropSlider.value) / 100.0;
+    const drift = parseFloat(driftSlider.value);
+
+    // Accuracy & bandwidth vs sampling rate
+    const fsValues = [];
+    const accFsValues = [];
+    const rateFsValues = [];
+    for (let f = 200; f <= 5000; f += 200) {
+      const m = computeMetrics(Nch, f, noiseLevel, dropoutFrac, drift);
+      fsValues.push(f);
+      accFsValues.push(m.acc * 100);
+      rateFsValues.push(m.rawRateBits / 1e6);
+    }
+
+    const accVsFsData = [
+      {
+        x: fsValues,
+        y: accFsValues,
+        type: "scatter",
+        mode: "lines+markers",
+        name: "Accuracy (%)",
+        yaxis: "y1"
+      },
+      {
+        x: fsValues,
+        y: rateFsValues,
+        type: "scatter",
+        mode: "lines",
+        name: "Data rate (Mbit/s)",
+        yaxis: "y2"
+      }
+    ];
+
+    const accVsFsLayout = {
+      title: "Accuracy & bandwidth vs sampling rate",
+      margin: {l: 40, r: 40, t: 40, b: 40},
+      xaxis: {title: "Sampling rate (Hz)"},
+      yaxis: {title: "Accuracy (%)", rangemode: "tozero"},
+      yaxis2: {
+        title: "Data rate (Mbit/s)",
+        overlaying: "y",
+        side: "right",
+        rangemode: "tozero"
+      },
+      legend: {font: {size: 10}}
+    };
+
+    Plotly.react("accVsFs", accVsFsData, accVsFsLayout, {displayModeBar: false});
+
+    // Accuracy & ΔT vs channels
+    const chOptions = [64, 256, 1024, 4096];
+    const accChValues = [];
+    const tempChValues = [];
+    chOptions.forEach(c => {
+      const m = computeMetrics(c, fs, noiseLevel, dropoutFrac, drift);
+      accChValues.push(m.acc * 100);
+      tempChValues.push(m.deltaT);
+    });
+
+    const accVsChData = [
+      {
+        x: chOptions,
+        y: accChValues,
+        type: "scatter",
+        mode: "lines+markers",
+        name: "Accuracy (%)",
+        yaxis: "y1"
+      },
+      {
+        x: chOptions,
+        y: tempChValues,
+        type: "scatter",
+        mode: "lines+markers",
+        name: "ΔT (°C)",
+        yaxis: "y2"
+      }
+    ];
+
+    const accVsChLayout = {
+      title: "Accuracy & heat vs channel count",
+      margin: {l: 40, r: 40, t: 40, b: 40},
+      xaxis: {title: "Number of channels", type: "category"},
+      yaxis: {title: "Accuracy (%)", rangemode: "tozero"},
+      yaxis2: {
+        title: "ΔT (°C)",
+        overlaying: "y",
+        side: "right",
+        rangemode: "tozero"
+      },
+      legend: {font: {size: 10}}
+    };
+
+    Plotly.react("accVsChannels", accVsChData, accVsChLayout, {displayModeBar: false});
+
+    // Accuracy vs noise
+    const noiseValues = [];
+    const accNoiseValues = [];
+    for (let n = 0; n <= 1.0001; n += 0.05) {
+      const m = computeMetrics(Nch, fs, n, dropoutFrac, drift);
+      noiseValues.push(parseFloat(n.toFixed(2)));
+      accNoiseValues.push(m.acc * 100);
+    }
+
+    const accVsNoiseData = [
+      {
+        x: noiseValues,
+        y: accNoiseValues,
+        type: "scatter",
+        mode: "lines+markers",
+        name: "Accuracy (%)"
+      }
+    ];
+
+    const accVsNoiseLayout = {
+      title: "Accuracy vs noise level",
+      margin: {l: 40, r: 40, t: 40, b: 40},
+      xaxis: {title: "Noise level (0 = high SNR, 1 = low SNR)"},
+      yaxis: {title: "Accuracy (%)", rangemode: "tozero"}
+    };
+
+    Plotly.react("accVsNoise", accVsNoiseData, accVsNoiseLayout, {displayModeBar: false});
+
+    // Accuracy vs drift
+    const driftValues = [];
+    const accDriftValues = [];
+    for (let d = 0; d <= 1.0001; d += 0.05) {
+      const m = computeMetrics(Nch, fs, noiseLevel, dropoutFrac, d);
+      driftValues.push(parseFloat(d.toFixed(2)));
+      accDriftValues.push(m.acc * 100);
+    }
+
+    const accVsDriftData = [
+      {
+        x: driftValues,
+        y: accDriftValues,
+        type: "scatter",
+        mode: "lines+markers",
+        name: "Accuracy (%)"
+      }
+    ];
+
+    const accVsDriftLayout = {
+      title: "Accuracy vs drift severity",
+      margin: {l: 40, r: 40, t: 40, b: 40},
+      xaxis: {title: "Drift severity (0–1)"},
+      yaxis: {title: "Accuracy (%)", rangemode: "tozero"}
+    };
+
+    Plotly.react("accVsDrift", accVsDriftData, accVsDriftLayout, {displayModeBar: false});
+  }
+
+  function updateAll() {
+    const Nch = parseInt(channelsSelect.value, 10);
+    const fs = parseInt(fsSlider.value, 10);
+    const noiseLevel = parseFloat(noiseSlider.value);
+    const dropoutFrac = parseFloat(dropSlider.value) / 100.0;
+    const drift = parseFloat(driftSlider.value);
+
+    channelsLabel.textContent = Nch.toString();
+    fsLabel.textContent = fs.toString();
+    noiseLabel.textContent = noiseLevel.toFixed(2);
+    dropLabel.textContent = (dropoutFrac * 100).toFixed(0);
+    driftLabel.textContent = drift.toFixed(2);
+
+    const m = computeMetrics(Nch, fs, noiseLevel, dropoutFrac, drift);
+
+    accValue.textContent = (m.acc * 100).toFixed(1) + " %";
+    bitsValue.textContent = m.bitsSec.toFixed(2) + " bits/s";
+    rateValue.textContent = m.rawRateBits / 1e6 < 1
+      ? (m.rawRateBits / 1e3).toFixed(1) + " kbit/s"
+      : (m.rawRateBits / 1e6).toFixed(1) + " Mbit/s";
+    powerValue.textContent = m.P_mW.toFixed(1) + " mW";
+
+    const tempStr = m.deltaT.toFixed(2) + " °C";
+    tempValue.textContent = tempStr;
+    if (m.deltaT > 1.0) {
+      tempValue.classList.add("metric-warning");
+    } else {
+      tempValue.classList.remove("metric-warning");
+    }
+
+    let note = "";
+    if (m.deltaT > 1.0) {
+      note += "Thermal budget exceeded; reduce fs or channels. ";
+    } else {
+      note += "Within ~1 °C thermal envelope. ";
+    }
+    if (dropoutFrac > 0.3) {
+      note += "High dropout: decoding likely unstable.";
+    } else if (dropoutFrac > 0.1) {
+      note += "Moderate dropout: redundancy still helps.";
+    } else {
+      note += "Contacts mostly healthy.";
+    }
+    noteValue.textContent = note;
+
+    updatePlots();
+  }
+
+  function resetToOptimal() {
+    // Chosen "optimal" safe operating point: 1024 ch, 1 kHz, moderate noise, no dropout/drift
+    channelsSelect.value = "1024";
+    fsSlider.value = 1000;
+    noiseSlider.value = 0.30;
+    dropSlider.value = 0;
+    driftSlider.value = 0.0;
+    updateAll();
+  }
+
+  [fsSlider, channelsSelect, noiseSlider, dropSlider, driftSlider].forEach(el => {
+    el.addEventListener("input", updateAll);
+  });
+
+  // Initial render
+  updateAll();
+</script>
+
+</body>
+</html>
