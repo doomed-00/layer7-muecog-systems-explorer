@@ -248,7 +248,7 @@
       • <em>Channels</em> and <em>sampling rate</em> increase information, but also bandwidth and power.<br>
       • <em>Noise</em> reduces SNR and degrades decoding.<br>
       • <em>Dropout</em> and <em>drift</em> simulate failing / unstable contacts.<br>
-      • ΔT &gt; 1 °C indicates a likely thermal safety violation.
+      • ΔT is a simplified conceptual estimate; the 1 °C marker is an illustrative model threshold, not a clinical safety limit.
     </div>
   </div>
 
@@ -279,7 +279,7 @@
       <div class="metric-card">
         <div class="metric-label">ΔT (thermal estimate)</div>
         <div class="metric-value" id="tempValue">–</div>
-        <div class="metric-footnote">Target &lt; 1 °C tissue rise</div>
+        <div class="metric-footnote">Illustrative model threshold only — not a clinical safety limit</div>
       </div>
       <div class="metric-card">
         <div class="metric-label">Notes</div>
@@ -318,7 +318,7 @@
 </div>
 
 <footer>
-  Conceptual simulation for exploring Layer-7-style µECoG trade-offs (bandwidth, power, heat, robustness). Not calibrated to proprietary device data.
+  Conceptual simulation for exploring Layer-7-style µECoG trade-offs (bandwidth, power, heat, robustness). Not calibrated to proprietary device data, measured tissue heating, or clinical safety thresholds.
 </footer>
 
 <script>
@@ -589,9 +589,9 @@
 
     let note = "";
     if (m.deltaT > 1.0) {
-      note += "Thermal budget exceeded; reduce fs or channels. ";
+      note += "Above the model’s illustrative 1 °C threshold; reducing fs or channels lowers the estimate. ";
     } else {
-      note += "Within ~1 °C thermal envelope. ";
+      note += "Below the model’s illustrative 1 °C threshold. ";
     }
     if (dropoutFrac > 0.3) {
       note += "High dropout: decoding likely unstable.";
